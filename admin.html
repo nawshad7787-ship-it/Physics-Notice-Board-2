@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/data.js"></script>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar">
+    <div class="container admin-bar-inner">
+      <strong>⚙️ CR Admin Panel — full control</strong>
+      <div class="admin-actions"><a href="index.html" class="btn btn-sm btn-outline">← Back to site</a></div>
+    </div>
+  </div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo"><div class="logo-icon">Φ</div><div><h1>Physics Department</h1><p>Admin</p></div></a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="notices.html" class="nav-link">Notices</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="events.html" class="nav-link">Events</a>
+        <a href="faculty.html" class="nav-link">Faculty</a>
+        <a href="admin.html" class="nav-link active">Admin</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>CR Admin Dashboard</h2>
+          <p>Manage notices, notes (PDFs), events, and faculty. Only CR accounts can access this page.</p>
+        </div>
+      </div>
+
+      <div class="resources-grid" style="margin-bottom:2rem">
+        <a href="notices.html" class="resource-card"><div class="resource-icon">📢</div><h3>Manage Notices</h3><p>Add, edit, delete announcements</p></a>
+        <a href="notes.html" class="resource-card"><div class="resource-icon">📚</div><h3>Upload Notes / PDFs</h3><p>Store files in Firebase Storage</p></a>
+        <a href="events.html" class="resource-card"><div class="resource-icon">📅</div><h3>Manage Events</h3><p>Seminars & workshops</p></a>
+        <a href="faculty.html" class="resource-card"><div class="resource-icon">👥</div><h3>Manage Faculty</h3><p>Add or update members</p></a>
+        <a href="users.html" class="resource-card"><div class="resource-icon">🔐</div><h3>Manage Users</h3><p>Students &amp; CR Gmail access</p></a>
+      </div>
+
+      <div class="section-header"><div><h2>Storage status</h2></div></div>
+      <div class="resource-card" style="cursor:default;max-width:640px">
+        <p id="storageStatus" style="color:var(--text-muted);line-height:1.7"></p>
+        <p style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
+          <strong>Google Drive option:</strong> For a shared Drive folder, upload PDFs to Drive,
+          set sharing to “Anyone with the link”, then paste the link when editing a note
+          (or wire Drive API — see SETUP.md).
+        </p>
+      </div>
+
+      <div class="section-header" style="margin-top:2rem"><div><h2>Quick counts</h2></div></div>
+      <div class="hero-stats" id="adminStats">
+        <div class="stat"><strong id="aNotices">—</strong><span>Notices</span></div>
+        <div class="stat"><strong id="aNotes">—</strong><span>Notes</span></div>
+        <div class="stat"><strong id="aEvents">—</strong><span>Events</span></div>
+        <div class="stat"><strong id="aFaculty">—</strong><span>Faculty</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer"><div class="container footer-inner"><div class="footer-brand"><div class="logo-icon">Φ</div><div><strong>Physics Department</strong><p>Admin</p></div></div><p class="footer-copy">© 2026</p></div></footer>
+
+  <script>
+    onAuthReady(async () => {
+      if (!isLoggedIn()) { location.href = "login.html"; return; }
+      if (!isCR()) {
+        document.body.innerHTML = `
+          <div class="auth-required">
+            <h2>CR access only</h2>
+            <p>Your account is Student mode. Only Class Representatives can open the admin panel.</p>
+            <a href="index.html" class="btn btn-primary">Go Home</a>
+          </div>`;
+        return;
+      }
+      updateHeaderUI();
+      document.getElementById("storageStatus").innerHTML =
+        "<strong style='color:#34d399'>Google Drive mode</strong> — Gmail login via your OAuth Client ID. " +
+        "Notices/events text are stored in this browser. PDF uploads go to the CR's Google Drive and get a shareable link for students. " +
+        "Sign in as <code>nawshad7787@gmail.com</code> for CR + upload.";
+
+      try {
+        const [n, notes, ev, fac] = await Promise.all([getNotices(), getNotes(), getEvents(), getFaculty()]);
+        document.getElementById("aNotices").textContent = n.length;
+        document.getElementById("aNotes").textContent = notes.length;
+        document.getElementById("aEvents").textContent = ev.length;
+        document.getElementById("aFaculty").textContent = fac.length;
+      } catch (e) {
+        showToast("Error loading stats", "error");
+      }
+    });
+  </script>
+</body>
+</html>

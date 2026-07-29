@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Events | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/data.js"></script>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar" style="display:none">
+    <div class="container admin-bar-inner">
+      <strong>✏️ CR Mode</strong>
+      <div class="admin-actions">
+        <button class="btn btn-sm btn-primary" id="btnAddEvent">+ Add Event</button>
+        <a href="admin.html" class="btn btn-sm btn-outline">Admin Panel</a>
+      </div>
+    </div>
+  </div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo"><div class="logo-icon">Φ</div><div><h1>Physics Department</h1><p>Notice Board</p></div></a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="notices.html" class="nav-link">Notices</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="events.html" class="nav-link active">Events</a>
+        <a href="faculty.html" class="nav-link">Faculty</a>
+        <a href="resources.html" class="nav-link">Resources</a>
+        <a href="contact.html" class="nav-link">Contact</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+  <section class="section">
+    <div class="container">
+      <div class="section-header"><div><h2>Upcoming Events</h2><p>Seminars, workshops, and activities</p></div></div>
+      <div class="events-list" id="eventsList"><div class="loading">Loading…</div></div>
+    </div>
+  </section>
+  <div class="modal" id="eventModal">
+    <div class="modal-content">
+      <button class="modal-close" id="eventClose">&times;</button>
+      <h3 id="eventModalTitle">Add Event</h3>
+      <form id="eventForm">
+        <input type="hidden" id="eventId" />
+        <div class="form-group"><label>Title</label><input type="text" id="evTitle" required /></div>
+        <div class="form-row">
+          <div class="form-group"><label>Day (e.g. 05)</label><input type="text" id="evDay" required maxlength="2" /></div>
+          <div class="form-group"><label>Month (e.g. Aug)</label><input type="text" id="evMonth" required maxlength="3" /></div>
+        </div>
+        <div class="form-group"><label>Description</label><input type="text" id="evDesc" required /></div>
+        <div class="form-group"><label>Tag</label><input type="text" id="evTag" placeholder="Seminar / Workshop" /></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="eventCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <footer class="footer"><div class="container footer-inner"><div class="footer-brand"><div class="logo-icon">Φ</div><div><strong>Physics Department</strong><p>Notice Board</p></div></div><p class="footer-copy">© 2026</p></div></footer>
+  <script>
+    async function render() {
+      const list = await getEvents();
+      const cr = isCR();
+      document.getElementById("eventsList").innerHTML = list.length ? list.map(e => `
+        <article class="event-card">
+          <div class="event-date-box"><div class="day">${escapeHtml(e.day)}</div><div class="month">${escapeHtml(e.month)}</div></div>
+          <div class="event-info"><h3>${escapeHtml(e.title)}</h3><p>${escapeHtml(e.desc)}</p>
+            ${cr ? `<div class="card-actions" style="margin-top:0.5rem">
+              <button class="btn btn-sm btn-outline" data-edit="${e.id}">Edit</button>
+              <button class="btn btn-sm btn-danger" data-del="${e.id}">Delete</button>
+            </div>` : ""}
+          </div>
+          <span class="event-tag">${escapeHtml(e.tag || "Event")}</span>
+        </article>
+      `).join("") : '<div class="empty-state">No events</div>';
+      document.querySelectorAll("[data-edit]").forEach(el => el.onclick = () => openEdit(el.dataset.edit));
+      document.querySelectorAll("[data-del]").forEach(el => el.onclick = async () => {
+        if (!confirm("Delete event?")) return;
+        await deleteEvent(el.dataset.del); showToast("Deleted", "success"); render();
+      });
+    }
+    async function openEdit(id) {
+      if (!requireCR()) return;
+      const list = await getEvents();
+      const e = id ? list.find(x => x.id === id) : null;
+      document.getElementById("eventModalTitle").textContent = e ? "Edit Event" : "Add Event";
+      document.getElementById("eventId").value = e ? e.id : "";
+      document.getElementById("evTitle").value = e ? e.title : "";
+      document.getElementById("evDay").value = e ? e.day : "";
+      document.getElementById("evMonth").value = e ? e.month : "";
+      document.getElementById("evDesc").value = e ? e.desc : "";
+      document.getElementById("evTag").value = e ? e.tag : "";
+      document.getElementById("eventModal").classList.add("open");
+    }
+    onAuthReady(async () => {
+      if (!isLoggedIn()) { location.href = "login.html"; return; }
+      updateHeaderUI();
+      document.getElementById("btnAddEvent")?.addEventListener("click", () => openEdit(null));
+      document.getElementById("eventClose").onclick = () => document.getElementById("eventModal").classList.remove("open");
+      document.getElementById("eventCancel").onclick = () => document.getElementById("eventModal").classList.remove("open");
+      document.getElementById("eventForm").onsubmit = async e => {
+        e.preventDefault();
+        if (!requireCR()) return;
+        await saveEvent({
+          id: document.getElementById("eventId").value || undefined,
+          title: document.getElementById("evTitle").value.trim(),
+          day: document.getElementById("evDay").value.trim(),
+          month: document.getElementById("evMonth").value.trim(),
+          desc: document.getElementById("evDesc").value.trim(),
+          tag: document.getElementById("evTag").value.trim() || "Event"
+        });
+        document.getElementById("eventModal").classList.remove("open");
+        showToast("Saved", "success");
+        render();
+      };
+      await render();
+    });
+  </script>
+</body>
+</html>

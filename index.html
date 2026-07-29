@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/data.js"></script>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar" style="display:none">
+    <div class="container admin-bar-inner">
+      <strong>✏️ CR Mode — you can edit notices, notes, events & upload PDFs</strong>
+      <div class="admin-actions">
+        <a href="admin.html" class="btn btn-sm btn-primary">Open Admin Panel</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">Φ</div>
+        <div><h1>Physics Department</h1><p>Notice Board</p></div>
+      </a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="notices.html" class="nav-link">Notices</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="events.html" class="nav-link">Events</a>
+        <a href="faculty.html" class="nav-link">Faculty</a>
+        <a href="resources.html" class="nav-link">Resources</a>
+        <a href="contact.html" class="nav-link">Contact</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-content">
+      <div class="hero-badge">Department Portal</div>
+      <h2>Physics Department<br /><span>Notice Board</span></h2>
+      <p>Official notices, lecture notes, exam schedules, events, and resources — with Student & CR access modes.</p>
+      <div class="hero-actions">
+        <a href="notices.html" class="btn btn-primary">View Notices</a>
+        <a href="notes.html" class="btn btn-outline">Browse Notes</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><strong id="statNotices">—</strong><span>Active Notices</span></div>
+        <div class="stat"><strong id="statNotes">—</strong><span>Study Notes</span></div>
+        <div class="stat"><strong id="statEvents">—</strong><span>Upcoming Events</span></div>
+      </div>
+    </div>
+    <div class="hero-bg"></div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Latest Notices</h2>
+          <p>Recent announcements</p>
+        </div>
+        <a href="notices.html" class="btn btn-sm btn-outline">See all →</a>
+      </div>
+      <div class="notices-grid" id="homeNotices"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Quick Links</h2>
+          <p>Jump to what you need</p>
+        </div>
+      </div>
+      <div class="resources-grid">
+        <a href="notices.html" class="resource-card"><div class="resource-icon">📢</div><h3>Notices</h3><p>Exams, academic & urgent updates</p></a>
+        <a href="notes.html" class="resource-card"><div class="resource-icon">📚</div><h3>Notes & PDFs</h3><p>Lecture notes by year + lab manuals</p></a>
+        <a href="events.html" class="resource-card"><div class="resource-icon">📅</div><h3>Events</h3><p>Seminars, workshops, society</p></a>
+        <a href="faculty.html" class="resource-card"><div class="resource-icon">👥</div><h3>Faculty</h3><p>Department members</p></a>
+        <a href="resources.html" class="resource-card"><div class="resource-icon">🔗</div><h3>Resources</h3><p>Calendar, syllabus, papers</p></a>
+        <a href="admin.html" class="resource-card" data-cr-only style="display:none"><div class="resource-icon">⚙️</div><h3>Admin Panel</h3><p>CR: edit & upload everything</p></a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="logo-icon">Φ</div>
+        <div><strong>Physics Department</strong><p>Notice Board</p></div>
+      </div>
+      <p class="footer-copy">© 2026 Physics Department</p>
+    </div>
+  </footer>
+
+  <script>
+    onAuthReady(async () => {
+      if (!isLoggedIn()) { window.location.href = "login.html"; return; }
+      updateHeaderUI();
+      try {
+        const [notices, notes, events] = await Promise.all([getNotices(), getNotes(), getEvents()]);
+        document.getElementById("statNotices").textContent = notices.length;
+        document.getElementById("statNotes").textContent = notes.length;
+        document.getElementById("statEvents").textContent = events.length;
+        const recent = notices.slice(0, 3);
+        document.getElementById("homeNotices").innerHTML = recent.map(n => `
+          <article class="notice-card" onclick="location.href='notices.html'">
+            <div class="notice-meta">
+              <span class="badge badge-${n.category}">${n.category}</span>
+              <span class="notice-date">${formatDate(n.date)}</span>
+            </div>
+            <h3>${escapeHtml(n.title)}</h3>
+            <p>${escapeHtml(n.summary)}</p>
+            <span class="read-more">Read more →</span>
+          </article>
+        `).join("") || '<div class="empty-state">No notices yet</div>';
+      } catch (e) {
+        console.error(e);
+        showToast("Could not load data", "error");
+      }
+    });
+  </script>
+</body>
+</html>

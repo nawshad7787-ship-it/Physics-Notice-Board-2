@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/data.js"></script>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar" style="display:none">
+    <div class="container admin-bar-inner">
+      <strong>✏️ CR Mode</strong>
+      <div class="admin-actions">
+        <button class="btn btn-sm btn-primary" id="btnAddFaculty">+ Add Faculty</button>
+        <a href="admin.html" class="btn btn-sm btn-outline">Admin Panel</a>
+      </div>
+    </div>
+  </div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo"><div class="logo-icon">Φ</div><div><h1>Physics Department</h1><p>Notice Board</p></div></a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="notices.html" class="nav-link">Notices</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="events.html" class="nav-link">Events</a>
+        <a href="faculty.html" class="nav-link active">Faculty</a>
+        <a href="resources.html" class="nav-link">Resources</a>
+        <a href="contact.html" class="nav-link">Contact</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-header"><div><h2>Faculty Members</h2><p>Physics Department faculty</p></div></div>
+      <div class="faculty-grid" id="facultyGrid"><div class="loading">Loading…</div></div>
+    </div>
+  </section>
+  <div class="modal" id="facModal">
+    <div class="modal-content">
+      <button class="modal-close" id="facClose">&times;</button>
+      <h3 id="facModalTitle">Add Faculty</h3>
+      <form id="facForm">
+        <input type="hidden" id="facId" />
+        <div class="form-group"><label>Name</label><input type="text" id="facName" required /></div>
+        <div class="form-group"><label>Role</label><input type="text" id="facRole" required placeholder="Assistant Professor" /></div>
+        <div class="form-group"><label>Specialty</label><input type="text" id="facSpec" required /></div>
+        <div class="form-group"><label>Initials</label><input type="text" id="facInit" maxlength="3" placeholder="AS" /></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="facCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <footer class="footer"><div class="container footer-inner"><div class="footer-brand"><div class="logo-icon">Φ</div><div><strong>Physics Department</strong><p>Notice Board</p></div></div><p class="footer-copy">© 2026</p></div></footer>
+  <script>
+    async function render() {
+      const list = await getFaculty();
+      const cr = isCR();
+      document.getElementById("facultyGrid").innerHTML = list.map(f => `
+        <article class="faculty-card">
+          <div class="faculty-avatar">${escapeHtml(f.initials || "??")}</div>
+          <h3>${escapeHtml(f.name)}</h3>
+          <p class="role">${escapeHtml(f.role)}</p>
+          <p class="specialty">${escapeHtml(f.specialty)}</p>
+          ${cr ? `<div class="card-actions" style="justify-content:center;margin-top:0.75rem">
+            <button class="btn btn-sm btn-outline" data-edit="${f.id}">Edit</button>
+            <button class="btn btn-sm btn-danger" data-del="${f.id}">Delete</button>
+          </div>` : ""}
+        </article>
+      `).join("");
+      document.querySelectorAll("[data-edit]").forEach(el => el.onclick = () => openEdit(el.dataset.edit));
+      document.querySelectorAll("[data-del]").forEach(el => el.onclick = async () => {
+        if (!confirm("Remove faculty member?")) return;
+        await deleteFaculty(el.dataset.del); showToast("Removed", "success"); render();
+      });
+    }
+    async function openEdit(id) {
+      if (!requireCR()) return;
+      const list = await getFaculty();
+      const f = id ? list.find(x => x.id === id) : null;
+      document.getElementById("facModalTitle").textContent = f ? "Edit Faculty" : "Add Faculty";
+      document.getElementById("facId").value = f ? f.id : "";
+      document.getElementById("facName").value = f ? f.name : "";
+      document.getElementById("facRole").value = f ? f.role : "";
+      document.getElementById("facSpec").value = f ? f.specialty : "";
+      document.getElementById("facInit").value = f ? f.initials : "";
+      document.getElementById("facModal").classList.add("open");
+    }
+    onAuthReady(async () => {
+      if (!isLoggedIn()) { location.href = "login.html"; return; }
+      updateHeaderUI();
+      document.getElementById("btnAddFaculty")?.addEventListener("click", () => openEdit(null));
+      document.getElementById("facClose").onclick = () => document.getElementById("facModal").classList.remove("open");
+      document.getElementById("facCancel").onclick = () => document.getElementById("facModal").classList.remove("open");
+      document.getElementById("facForm").onsubmit = async e => {
+        e.preventDefault();
+        if (!requireCR()) return;
+        const name = document.getElementById("facName").value.trim();
+        let initials = document.getElementById("facInit").value.trim();
+        if (!initials) initials = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+        await saveFaculty({
+          id: document.getElementById("facId").value || undefined,
+          name, role: document.getElementById("facRole").value.trim(),
+          specialty: document.getElementById("facSpec").value.trim(), initials
+        });
+        document.getElementById("facModal").classList.remove("open");
+        showToast("Saved", "success");
+        render();
+      };
+      await render();
+    });
+  </script>
+</body>
+</html>

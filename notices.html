@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notices | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/data.js"></script>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar" style="display:none">
+    <div class="container admin-bar-inner">
+      <strong>✏️ CR Mode active</strong>
+      <div class="admin-actions">
+        <button class="btn btn-sm btn-primary" id="btnAddNotice">+ Add Notice</button>
+        <a href="admin.html" class="btn btn-sm btn-outline">Admin Panel</a>
+      </div>
+    </div>
+  </div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">Φ</div>
+        <div><h1>Physics Department</h1><p>Notice Board</p></div>
+      </a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="notices.html" class="nav-link active">Notices</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="events.html" class="nav-link">Events</a>
+        <a href="faculty.html" class="nav-link">Faculty</a>
+        <a href="resources.html" class="nav-link">Resources</a>
+        <a href="contact.html" class="nav-link">Contact</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Latest Notices</h2>
+          <p>Official announcements from the Physics Department</p>
+          <div class="filter-bar">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="exam">Exams</button>
+            <button class="filter-btn" data-filter="academic">Academic</button>
+            <button class="filter-btn" data-filter="general">General</button>
+            <button class="filter-btn" data-filter="urgent">Urgent</button>
+          </div>
+        </div>
+      </div>
+      <div class="notices-grid" id="noticesGrid"><div class="loading">Loading…</div></div>
+    </div>
+  </section>
+
+  <div class="modal" id="viewModal">
+    <div class="modal-content">
+      <button class="modal-close" id="viewClose">&times;</button>
+      <div id="viewBadge"></div>
+      <h3 id="viewTitle"></h3>
+      <p class="notice-date" id="viewDate" style="margin-bottom:1rem"></p>
+      <div id="viewBody" style="color:var(--text-muted);line-height:1.7"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <button class="modal-close" id="editClose">&times;</button>
+      <h3 id="editTitle">Add Notice</h3>
+      <form id="noticeForm">
+        <input type="hidden" id="noticeId" />
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" id="nTitle" required placeholder="Notice title" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="nCategory">
+              <option value="general">General</option>
+              <option value="exam">Exam</option>
+              <option value="academic">Academic</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="nDate" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Short summary</label>
+          <input type="text" id="nSummary" required placeholder="One-line summary" />
+        </div>
+        <div class="form-group">
+          <label>Full body</label>
+          <textarea id="nBody" required placeholder="Full notice text"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="editCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Notice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand"><div class="logo-icon">Φ</div><div><strong>Physics Department</strong><p>Notice Board</p></div></div>
+      <p class="footer-copy">© 2026 Physics Department</p>
+    </div>
+  </footer>
+
+  <script>
+    let allNotices = [];
+    let currentFilter = "all";
+
+    function render() {
+      const list = currentFilter === "all" ? allNotices : allNotices.filter(n => n.category === currentFilter);
+      const cr = isCR();
+      document.getElementById("noticesGrid").innerHTML = list.length ? list.map(n => `
+        <article class="notice-card">
+          <div class="notice-meta">
+            <span class="badge badge-${n.category}">${n.category}</span>
+            <span class="notice-date">${formatDate(n.date)}</span>
+          </div>
+          <h3>${escapeHtml(n.title)}</h3>
+          <p>${escapeHtml(n.summary)}</p>
+          <span class="read-more" data-view="${n.id}">Read more →</span>
+          ${cr ? `<div class="card-actions">
+            <button class="btn btn-sm btn-outline" data-edit="${n.id}">Edit</button>
+            <button class="btn btn-sm btn-danger" data-del="${n.id}">Delete</button>
+          </div>` : ""}
+        </article>
+      `).join("") : '<div class="empty-state"><div class="icon">📢</div>No notices in this category</div>';
+
+      document.querySelectorAll("[data-view]").forEach(el => {
+        el.addEventListener("click", e => { e.stopPropagation(); openView(el.dataset.view); });
+      });
+      document.querySelectorAll("[data-edit]").forEach(el => {
+        el.addEventListener("click", e => { e.stopPropagation(); openEdit(el.dataset.edit); });
+      });
+      document.querySelectorAll("[data-del]").forEach(el => {
+        el.addEventListener("click", async e => {
+          e.stopPropagation();
+          if (!confirm("Delete this notice?")) return;
+          await deleteNotice(el.dataset.del);
+          showToast("Notice deleted", "success");
+          await refresh();
+        });
+      });
+    }
+
+    function openView(id) {
+      const n = allNotices.find(x => x.id === id);
+      if (!n) return;
+      document.getElementById("viewBadge").innerHTML = `<span class="badge badge-${n.category}">${n.category}</span>`;
+      document.getElementById("viewTitle").textContent = n.title;
+      document.getElementById("viewDate").textContent = formatDate(n.date);
+      document.getElementById("viewBody").textContent = n.body;
+      document.getElementById("viewModal").classList.add("open");
+    }
+
+    function openEdit(id) {
+      if (!requireCR()) return;
+      const n = id ? allNotices.find(x => x.id === id) : null;
+      document.getElementById("editTitle").textContent = n ? "Edit Notice" : "Add Notice";
+      document.getElementById("noticeId").value = n ? n.id : "";
+      document.getElementById("nTitle").value = n ? n.title : "";
+      document.getElementById("nCategory").value = n ? n.category : "general";
+      document.getElementById("nDate").value = n ? n.date : new Date().toISOString().slice(0, 10);
+      document.getElementById("nSummary").value = n ? n.summary : "";
+      document.getElementById("nBody").value = n ? n.body : "";
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    async function refresh() {
+      allNotices = await getNotices();
+      render();
+    }
+
+    onAuthReady(async () => {
+      if (!isLoggedIn()) { location.href = "login.html"; return; }
+      updateHeaderUI();
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentFilter = btn.dataset.filter;
+          render();
+        });
+      });
+      document.getElementById("btnAddNotice")?.addEventListener("click", () => openEdit(null));
+      document.getElementById("viewClose").onclick = () => document.getElementById("viewModal").classList.remove("open");
+      document.getElementById("editClose").onclick = () => document.getElementById("editModal").classList.remove("open");
+      document.getElementById("editCancel").onclick = () => document.getElementById("editModal").classList.remove("open");
+      document.getElementById("noticeForm").onsubmit = async e => {
+        e.preventDefault();
+        if (!requireCR()) return;
+        const notice = {
+          id: document.getElementById("noticeId").value || undefined,
+          title: document.getElementById("nTitle").value.trim(),
+          category: document.getElementById("nCategory").value,
+          date: document.getElementById("nDate").value,
+          summary: document.getElementById("nSummary").value.trim(),
+          body: document.getElementById("nBody").value.trim()
+        };
+        await saveNotice(notice);
+        document.getElementById("editModal").classList.remove("open");
+        showToast("Notice saved", "success");
+        await refresh();
+      };
+      await refresh();
+    });
+  </script>
+</body>
+</html>

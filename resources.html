@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resources | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar" style="display:none">
+    <div class="container admin-bar-inner">
+      <strong>✏️ CR Mode</strong>
+      <div class="admin-actions"><a href="admin.html" class="btn btn-sm btn-primary">Admin Panel</a></div>
+    </div>
+  </div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo"><div class="logo-icon">Φ</div><div><h1>Physics Department</h1><p>Notice Board</p></div></a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="notices.html" class="nav-link">Notices</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="events.html" class="nav-link">Events</a>
+        <a href="faculty.html" class="nav-link">Faculty</a>
+        <a href="resources.html" class="nav-link active">Resources</a>
+        <a href="contact.html" class="nav-link">Contact</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+  <section class="section">
+    <div class="container">
+      <div class="section-header"><div><h2>Department Resources</h2><p>Quick links (update URLs in this page as needed)</p></div></div>
+      <div class="resources-grid">
+        <a href="#" class="resource-card" onclick="return false;"><div class="resource-icon">📅</div><h3>Academic Calendar</h3><p>Semester dates & exams</p></a>
+        <a href="#" class="resource-card" onclick="return false;"><div class="resource-icon">📚</div><h3>Syllabus Archive</h3><p>Course outlines</p></a>
+        <a href="#" class="resource-card" onclick="return false;"><div class="resource-icon">🔬</div><h3>Lab Bookings</h3><p>Reserve lab slots</p></a>
+        <a href="#" class="resource-card" onclick="return false;"><div class="resource-icon">📝</div><h3>Previous Papers</h3><p>2018–2025 papers</p></a>
+        <a href="#" class="resource-card" onclick="return false;"><div class="resource-icon">🎓</div><h3>Research Groups</h3><p>CM, Astro & more</p></a>
+        <a href="https://drive.google.com" target="_blank" class="resource-card"><div class="resource-icon">💾</div><h3>Google Drive</h3><p>Shared department folder</p></a>
+      </div>
+    </div>
+  </section>
+  <footer class="footer"><div class="container footer-inner"><div class="footer-brand"><div class="logo-icon">Φ</div><div><strong>Physics Department</strong><p>Notice Board</p></div></div><p class="footer-copy">© 2026</p></div></footer>
+  <script>onAuthReady(() => { if (!isLoggedIn()) location.href = "login.html"; else updateHeaderUI(); });</script>
+</body>
+</html>

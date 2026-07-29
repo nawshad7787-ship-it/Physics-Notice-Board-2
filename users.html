@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Users | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+  <style>
+    .user-table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
+    .user-table th, .user-table td {
+      text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .user-table th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.35rem; margin-bottom: 1.25rem;
+    }
+    .panel h3 { font-size: 1.05rem; margin-bottom: 0.5rem; }
+    .panel .hint { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.5; }
+    .inline-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .inline-form input { flex: 1; min-width: 200px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .switch {
+      position: relative; width: 48px; height: 26px; background: var(--border); border-radius: 999px;
+      cursor: pointer; transition: 0.2s; flex-shrink: 0;
+    }
+    .switch.on { background: var(--success); }
+    .switch::after {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+      background: #fff; border-radius: 50%; transition: 0.2s;
+    }
+    .switch.on::after { left: 25px; }
+  </style>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar">
+    <div class="container admin-bar-inner">
+      <strong>👥 User management — CR only</strong>
+      <div class="admin-actions">
+        <a href="admin.html" class="btn btn-sm btn-outline">Admin</a>
+        <a href="index.html" class="btn btn-sm btn-outline">Home</a>
+      </div>
+    </div>
+  </div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo"><div class="logo-icon">Φ</div><div><h1>Physics Department</h1><p>Users</p></div></a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="notices.html" class="nav-link">Notices</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="admin.html" class="nav-link">Admin</a>
+        <a href="users.html" class="nav-link active">Users</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container" style="max-width:720px">
+      <div class="section-header">
+        <div>
+          <h2>Manage users</h2>
+          <p>Control who can use the board and who is CR — from the website</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="toggle-row">
+          <div>
+            <h3>Student allowlist</h3>
+            <p class="hint" style="margin:0">
+              <strong>Off:</strong> any Gmail that can sign in with Google may enter (as Student unless listed as CR).<br>
+              <strong>On:</strong> only Gmails you add below can enter after login.
+            </p>
+          </div>
+          <div class="switch" id="allowSwitch" title="Toggle allowlist"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Approved students / users</h3>
+        <p class="hint">Add Gmail addresses of students. They stay <strong>Student</strong> (view & download only) unless you also make them CR.</p>
+        <form class="inline-form" id="addUserForm">
+          <input type="email" id="newUserEmail" placeholder="student@gmail.com" required />
+          <button type="submit" class="btn btn-primary">Add user</button>
+        </form>
+        <table class="user-table">
+          <thead><tr><th>Email</th><th>Role</th><th></th></tr></thead>
+          <tbody id="userRows"></tbody>
+        </table>
+        <p class="hint" id="emptyUsers" style="display:none;margin-top:0.75rem">No emails in the list yet.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Class Representatives (CR)</h3>
+        <p class="hint">CRs can edit notices, upload PDFs, and manage this user list. Add a Gmail to promote someone to CR.</p>
+        <form class="inline-form" id="addCRForm">
+          <input type="email" id="newCREmail" placeholder="cr@gmail.com" required />
+          <button type="submit" class="btn btn-primary">Add CR</button>
+        </form>
+        <table class="user-table">
+          <thead><tr><th>Email</th><th></th></tr></thead>
+          <tbody id="crRows"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>About Google “Test users”</h3>
+        <p class="hint" style="margin:0">
+          While your Google app is in <strong>Testing</strong>, each person must be added once under
+          Google Cloud → Audience → Test users (or you publish the app).
+          After they can complete Google sign-in, <strong>this page</strong> controls who is allowed into the notice board and who is CR.
+          You do not need the Cloud Console to change Student vs CR day to day.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand"><div class="logo-icon">Φ</div><div><strong>Physics Department</strong><p>Users</p></div></div>
+      <p class="footer-copy">© 2026</p>
+    </div>
+  </footer>
+
+  <script>
+    function render() {
+      const cfg = loadUsersConfig();
+      const sw = document.getElementById("allowSwitch");
+      sw.classList.toggle("on", cfg.allowlistEnabled);
+
+      const userRows = document.getElementById("userRows");
+      const emails = [...new Set([...cfg.allowedEmails, ...cfg.crEmails])].sort();
+      document.getElementById("emptyUsers").style.display = emails.length ? "none" : "block";
+      userRows.innerHTML = emails.map(e => {
+        const isCr = cfg.crEmails.includes(e);
+        return `<tr>
+          <td>${escapeHtml(e)}</td>
+          <td><span class="role ${isCr ? "role-cr" : "role-student"}">${isCr ? "CR" : "Student"}</span></td>
+          <td style="text-align:right">
+            ${!isCr ? `<button class="btn btn-sm btn-outline" data-make-cr="${e}">Make CR</button>` : ""}
+            ${typeof isPermanentCR === "function" && isPermanentCR(e)
+              ? '<span style="font-size:0.75rem;color:var(--text-muted)">Primary CR</span>'
+              : `<button class="btn btn-sm btn-danger" data-remove-user="${e}">Remove</button>`}
+          </td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("crRows").innerHTML = cfg.crEmails.map(e => {
+        const permanent = typeof isPermanentCR === "function" && isPermanentCR(e);
+        return `<tr>
+          <td>${escapeHtml(e)}${permanent ? ' <span class="role role-cr">Permanent</span>' : ''}</td>
+          <td style="text-align:right">
+            ${permanent
+              ? '<span style="font-size:0.78rem;color:var(--text-muted)">Cannot remove</span>'
+              : `<button class="btn btn-sm btn-danger" data-remove-cr="${e}">Remove CR</button>`}
+          </td>
+        </tr>`;
+      }).join("");
+
+      document.querySelectorAll("[data-make-cr]").forEach(btn => {
+        btn.onclick = async () => {
+          try {
+            await addCREmail(btn.dataset.makeCr);
+            showToast("Promoted to CR (synced)", "success");
+            render();
+          } catch (err) { showToast(err.message, "error"); }
+        };
+      });
+      document.querySelectorAll("[data-remove-user]").forEach(btn => {
+        btn.onclick = async () => {
+          const e = btn.dataset.removeUser;
+          if (typeof isPermanentCR === "function" && isPermanentCR(e)) {
+            showToast("Primary CR cannot be removed.", "error");
+            return;
+          }
+          try {
+            if (cfg.crEmails.includes(e)) await removeCREmail(e);
+            await removeAllowedEmail(e);
+            showToast("Removed (synced)", "success");
+            render();
+          } catch (err) { showToast(err.message, "error"); }
+        };
+      });
+      document.querySelectorAll("[data-remove-cr]").forEach(btn => {
+        btn.onclick = async () => {
+          try {
+            await removeCREmail(btn.dataset.removeCr);
+            showToast("CR removed (synced)", "success");
+            render();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        };
+      });
+    }
+
+    onAuthReady(() => {
+      if (!isLoggedIn()) { location.href = "login.html"; return; }
+      if (!isCR()) {
+        document.body.innerHTML = `<div class="auth-required"><h2>CR only</h2><p>Only Class Representatives can manage users.</p><a class="btn btn-primary" href="index.html">Home</a></div>`;
+        return;
+      }
+      updateHeaderUI();
+      loadUsersConfigAsync().then(() => render()).catch(() => render());
+
+      document.getElementById("allowSwitch").onclick = async () => {
+        const cfg = await loadUsersConfigAsync();
+        const turningOn = !cfg.allowlistEnabled;
+        await setAllowlistEnabled(turningOn);
+        showToast(turningOn ? "Allowlist on — only listed emails" : "Allowlist off — any signed-in user can enter", "info");
+        render();
+      };
+
+      document.getElementById("addUserForm").onsubmit = async e => {
+        e.preventDefault();
+        try {
+          await addAllowedEmail(document.getElementById("newUserEmail").value);
+          document.getElementById("newUserEmail").value = "";
+          showToast("User added as Student (synced)", "success");
+          render();
+        } catch (err) { showToast(err.message, "error"); }
+      };
+
+      document.getElementById("addCRForm").onsubmit = async e => {
+        e.preventDefault();
+        try {
+          await addCREmail(document.getElementById("newCREmail").value);
+          document.getElementById("newCREmail").value = "";
+          showToast("CR added (synced to all devices)", "success");
+          render();
+        } catch (err) { showToast(err.message, "error"); }
+      };
+    });
+  </script>
+</body>
+</html>

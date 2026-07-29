@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar" style="display:none">
+    <div class="container admin-bar-inner">
+      <strong>✏️ CR Mode</strong>
+      <div class="admin-actions"><a href="admin.html" class="btn btn-sm btn-primary">Admin Panel</a></div>
+    </div>
+  </div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo"><div class="logo-icon">Φ</div><div><h1>Physics Department</h1><p>Notice Board</p></div></a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="notices.html" class="nav-link">Notices</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="events.html" class="nav-link">Events</a>
+        <a href="faculty.html" class="nav-link">Faculty</a>
+        <a href="resources.html" class="nav-link">Resources</a>
+        <a href="contact.html" class="nav-link active">Contact</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-header"><div><h2>Contact & Office</h2><p>Physics Department office</p></div></div>
+      <div class="resources-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+        <div class="resource-card" style="cursor:default">
+          <h3 style="color:var(--accent);margin-bottom:0.75rem">Department Office</h3>
+          <p><strong>Room:</strong> Block B, Room 214</p>
+          <p><strong>Hours:</strong> Mon–Fri, 9:00 AM – 5:00 PM</p>
+          <p><strong>Phone:</strong> +91-XXXX-XXXXXX</p>
+          <p><strong>Email:</strong> physics@university.edu</p>
+        </div>
+        <div class="resource-card" style="cursor:default">
+          <h3 style="color:var(--accent);margin-bottom:0.75rem">Head of Department</h3>
+          <p><strong>Name:</strong> Prof. A. Sharma</p>
+          <p><strong>Office:</strong> Block B, Room 301</p>
+          <p><strong>Email:</strong> hod.physics@university.edu</p>
+          <p><strong>Consultation:</strong> Tue & Thu, 2–4 PM</p>
+        </div>
+        <div class="resource-card" style="cursor:default">
+          <h3 style="color:var(--accent);margin-bottom:0.75rem">Quick Message</h3>
+          <form id="contactForm" style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.5rem">
+            <input type="text" placeholder="Your Name" required />
+            <input type="email" placeholder="Your Email" required />
+            <textarea placeholder="Message..." rows="3" required></textarea>
+            <button type="submit" class="btn btn-primary">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+  <footer class="footer"><div class="container footer-inner"><div class="footer-brand"><div class="logo-icon">Φ</div><div><strong>Physics Department</strong><p>Notice Board</p></div></div><p class="footer-copy">© 2026</p></div></footer>
+  <script>
+    onAuthReady(() => {
+      if (!isLoggedIn()) location.href = "login.html";
+      else updateHeaderUI();
+    });
+    document.getElementById("contactForm").onsubmit = e => {
+      e.preventDefault();
+      showToast("Message recorded (demo). Connect email backend for production.", "success");
+      e.target.reset();
+    };
+  </script>
+</body>
+</html>

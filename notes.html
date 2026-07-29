@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes | Physics Notice Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/google-config.js"></script>
+  <script src="js/users.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/data.js"></script>
+</head>
+<body>
+  <div class="admin-bar" id="adminBar" style="display:none">
+    <div class="container admin-bar-inner">
+      <strong>✏️ CR Mode — upload & manage PDFs</strong>
+      <div class="admin-actions">
+        <button class="btn btn-sm btn-primary" id="btnAddNote">+ Upload Note / PDF</button>
+        <a href="admin.html" class="btn btn-sm btn-outline">Admin Panel</a>
+      </div>
+    </div>
+  </div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">Φ</div>
+        <div><h1>Physics Department</h1><p>Notice Board</p></div>
+      </a>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="notices.html" class="nav-link">Notices</a>
+        <a href="notes.html" class="nav-link active">Notes</a>
+        <a href="events.html" class="nav-link">Events</a>
+        <a href="faculty.html" class="nav-link">Faculty</a>
+        <a href="resources.html" class="nav-link">Resources</a>
+        <a href="contact.html" class="nav-link">Contact</a>
+        <div class="user-bar" id="userBar"></div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Study Notes & Materials</h2>
+          <p>Lecture notes and lab manuals — PDFs stored via Firebase Storage / Drive setup</p>
+          <div class="notes-tabs">
+            <button class="tab-btn active" data-year="1">1st Year</button>
+            <button class="tab-btn" data-year="2">2nd Year</button>
+            <button class="tab-btn" data-year="3">3rd Year</button>
+            <button class="tab-btn" data-year="4">4th Year</button>
+            <button class="tab-btn" data-year="lab">Lab Manuals</button>
+          </div>
+        </div>
+      </div>
+      <div class="notes-grid" id="notesGrid"><div class="loading">Loading…</div></div>
+    </div>
+  </section>
+
+  <div class="modal" id="noteModal">
+    <div class="modal-content">
+      <button class="modal-close" id="noteClose">&times;</button>
+      <h3 id="noteModalTitle">Upload Note</h3>
+      <form id="noteForm">
+        <input type="hidden" id="noteId" />
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" id="noteTitle" required placeholder="e.g. Quantum Mechanics – I" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Year / Type</label>
+            <select id="noteYear">
+              <option value="1">1st Year</option>
+              <option value="2">2nd Year</option>
+              <option value="3">3rd Year</option>
+              <option value="4">4th Year</option>
+              <option value="lab">Lab Manuals</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Icon (emoji)</label>
+            <input type="text" id="noteIcon" value="📄" maxlength="4" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" id="noteDesc" placeholder="Short description" />
+        </div>
+        <div class="form-group">
+          <label>Pages / size info</label>
+          <input type="text" id="notePages" placeholder="e.g. 42 pages" />
+        </div>
+        <div class="form-group">
+          <label>PDF file</label>
+          <div class="file-drop" id="fileDrop">
+            <p>Click or drop PDF here</p>
+            <p style="font-size:0.8rem;margin-top:0.3rem">Stored in Firebase Storage (or link Drive later)</p>
+            <input type="file" id="noteFile" accept=".pdf,application/pdf" />
+            <div class="file-name" id="fileName"></div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="noteCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Note</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand"><div class="logo-icon">Φ</div><div><strong>Physics Department</strong><p>Notice Board</p></div></div>
+      <p class="footer-copy">© 2026 Physics Department</p>
+    </div>
+  </footer>
+
+  <script>
+    let currentYear = "1";
+    let selectedFile = null;
+
+    async function renderNotes() {
+      const list = await getNotes(currentYear);
+      const cr = isCR();
+      document.getElementById("notesGrid").innerHTML = list.length ? list.map(n => `
+        <article class="note-card">
+          <div class="note-icon">${n.icon || "📄"}</div>
+          <h3>${escapeHtml(n.title)}</h3>
+          <p>${escapeHtml(n.desc || "")}</p>
+          <div class="note-meta">
+            <span>${escapeHtml(n.pages || "")}</span>
+            ${n.fileUrl
+              ? `<a href="${n.fileUrl}" target="_blank" class="note-download">Download PDF</a>`
+              : n.fileName
+                ? `<a href="#" class="note-download" data-demo="${n.id}">${escapeHtml(n.fileName)}</a>`
+                : `<span style="color:var(--text-muted)">No file</span>`}
+          </div>
+          ${cr ? `<div class="card-actions">
+            <button class="btn btn-sm btn-outline" data-edit="${n.id}">Edit</button>
+            <button class="btn btn-sm btn-danger" data-del="${n.id}">Delete</button>
+          </div>` : ""}
+        </article>
+      `).join("") : '<div class="empty-state"><div class="icon">📚</div>No notes for this year yet</div>';
+
+      document.querySelectorAll("[data-edit]").forEach(el => el.addEventListener("click", () => openNoteEdit(el.dataset.edit)));
+      document.querySelectorAll("[data-del]").forEach(el => el.addEventListener("click", async () => {
+        if (!confirm("Delete this note?")) return;
+        await deleteNote(el.dataset.del);
+        showToast("Note deleted", "success");
+        renderNotes();
+      }));
+      document.querySelectorAll("[data-demo]").forEach(el => el.addEventListener("click", e => {
+        e.preventDefault();
+        showToast("In demo mode, connect Firebase Storage or Drive to download real PDFs.", "info");
+      }));
+    }
+
+    async function openNoteEdit(id) {
+      if (!requireCR()) return;
+      const list = await getNotes();
+      const n = id ? list.find(x => x.id === id) : null;
+      selectedFile = null;
+      document.getElementById("noteModalTitle").textContent = n ? "Edit Note" : "Upload Note";
+      document.getElementById("noteId").value = n ? n.id : "";
+      document.getElementById("noteTitle").value = n ? n.title : "";
+      document.getElementById("noteYear").value = n ? n.year : currentYear;
+      document.getElementById("noteIcon").value = n ? (n.icon || "📄") : "📄";
+      document.getElementById("noteDesc").value = n ? (n.desc || "") : "";
+      document.getElementById("notePages").value = n ? (n.pages || "") : "";
+      document.getElementById("fileName").textContent = n && n.fileName ? "Current: " + n.fileName : "";
+      document.getElementById("noteFile").value = "";
+      document.getElementById("noteModal").classList.add("open");
+    }
+
+    onAuthReady(async () => {
+      if (!isLoggedIn()) { location.href = "login.html"; return; }
+      updateHeaderUI();
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentYear = btn.dataset.year;
+          renderNotes();
+        });
+      });
+
+      document.getElementById("btnAddNote")?.addEventListener("click", () => openNoteEdit(null));
+      document.getElementById("noteClose").onclick = () => document.getElementById("noteModal").classList.remove("open");
+      document.getElementById("noteCancel").onclick = () => document.getElementById("noteModal").classList.remove("open");
+
+      const drop = document.getElementById("fileDrop");
+      const fileInput = document.getElementById("noteFile");
+      drop.addEventListener("click", () => fileInput.click());
+      drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("dragover"); });
+      drop.addEventListener("dragleave", () => drop.classList.remove("dragover"));
+      drop.addEventListener("drop", e => {
+        e.preventDefault();
+        drop.classList.remove("dragover");
+        if (e.dataTransfer.files[0]) {
+          selectedFile = e.dataTransfer.files[0];
+          document.getElementById("fileName").textContent = selectedFile.name;
+        }
+      });
+      fileInput.addEventListener("change", () => {
+        selectedFile = fileInput.files[0] || null;
+        document.getElementById("fileName").textContent = selectedFile ? selectedFile.name : "";
+      });
+
+      document.getElementById("noteForm").onsubmit = async e => {
+        e.preventDefault();
+        if (!requireCR()) return;
+        const note = {
+          id: document.getElementById("noteId").value || undefined,
+          title: document.getElementById("noteTitle").value.trim(),
+          year: document.getElementById("noteYear").value,
+          icon: document.getElementById("noteIcon").value.trim() || "📄",
+          desc: document.getElementById("noteDesc").value.trim(),
+          pages: document.getElementById("notePages").value.trim()
+        };
+        // Keep existing file if not replacing
+        if (!selectedFile && note.id) {
+          const existing = (await getNotes()).find(x => x.id === note.id);
+          if (existing) {
+            note.fileUrl = existing.fileUrl;
+            note.fileName = existing.fileName;
+            note.storagePath = existing.storagePath;
+          }
+        }
+        showToast("Saving…", "info");
+        await saveNote(note, selectedFile);
+        document.getElementById("noteModal").classList.remove("open");
+        showToast("Note saved", "success");
+        currentYear = note.year;
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.classList.toggle("active", b.dataset.year === currentYear);
+        });
+        renderNotes();
+      };
+
+      await renderNotes();
+    });
+  </script>
+</body>
+</html>
